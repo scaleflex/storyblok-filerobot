@@ -23,9 +23,10 @@ export default defineConfig({
     ...plugins,
   ],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         format: 'commonjs',
+        strict: true,
         entryFileNames: `[name].js`,
         chunkFileNames: `[name].js`,
         assetFileNames: `[name].[ext]`,
