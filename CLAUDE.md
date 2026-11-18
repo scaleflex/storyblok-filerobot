@@ -123,6 +123,7 @@ Configured in **Storyblok → Field Plugin → Options**:
 | `secTemplate` | Yes, unless `useAuth=true` | Security template ID |
 | `rootDir` | Yes | Root folder path in Filerobot |
 | `useAuth` | No | Set to `true` to replace the manual `token`/`secTemplate` inputs with a "Login via Hub" button (OAuth popup against `hub.scaleflex.com`). When enabled, `token`/`secTemplate` are ignored entirely. See "Hub authentication (`useAuth`)" below. |
+| `keepVh` | No | Set to `true` to keep the `vh` (version hash) param in stored URLs (`cdn` and `attributes.url.*`). Default: `vh` is stripped. |
 | `limit` | No | Max number of assets (0 = unlimited) |
 | `limitType` | No | Comma-separated MIME categories: `image`, `video`, `audio`, `document` |
 | `attributes` | No | Comma-separated file attributes to store, e.g. `meta[field1,field2],tags,info` |

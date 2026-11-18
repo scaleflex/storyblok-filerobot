@@ -44,6 +44,7 @@ const options = ref({
   metaData: '',
   assetPickerConfig: '',
   cname: '',
+  keepVh: false,
 })
 const currentFile = ref<File>({
   uuid: '',
@@ -92,6 +93,7 @@ watch(plugin, (newPlugin) => {
         metaData: newPlugin.data.options.metaData,
         assetPickerConfig: newPlugin.data.options.assetPickerConfig ?? '',
         cname: newPlugin.data.options.cname ?? '',
+        keepVh: newPlugin.data.options.keepVh === 'true',
       }
       // Main iframe: fetch the latest sassKey once per app load. The portal-modal iframe
       // (isModalOpen) is a fresh load too, but reuses what the main iframe stored.
@@ -113,6 +115,7 @@ watch(plugin, (newPlugin) => {
         metaData: newPlugin.data.options.metaData,
         assetPickerConfig: newPlugin.data.options.assetPickerConfig ?? '',
         cname: newPlugin.data.options.cname ?? '',
+        keepVh: newPlugin.data.options.keepVh === 'true',
       }
     } else {
       isValid.value = false
@@ -177,6 +180,11 @@ const getAttributesData = (file: any) => {
     for (let value of arr) {
       let valueTrim = value.trim()
       r[valueTrim] = file[valueTrim]
+    }
+    if (r['url'] && typeof r['url'] === 'object') {
+      r['url'] = Object.fromEntries(
+        Object.entries(r['url']).map(([k, v]) => [k, typeof v === 'string' ? stripVh(v) : v])
+      )
     }
     return r
   }
@@ -264,6 +272,9 @@ const applyCname = (url: string, cname: string): string => {
   }
 }
 
+// Strips the `vh` (version hash) param unless the `keepVh` option is enabled
+const stripVh = (url: string) => options.value.keepVh ? url : removeURLParameter(url, 'vh')
+
 const removeURLParameter = (url: string, parameter: string) => {
   //prefer to use l.search if you have a location/link object
   var urlparts = url.split('?')
@@ -293,7 +304,7 @@ const selectedFiles = (assetsSelected: Array<any>) => {
   try {
     const tempFiles = assetsSelected.map((asset, index) => {
       const rawCdn = asset.url?.cdn ?? ''
-      let cdn = applyCname(removeURLParameter(rawCdn, 'vh'), options.value.cname)
+      let cdn = applyCname(stripVh(rawCdn), options.value.cname)
 
       // Prefer full MIME type (mime) over category type (e.g. 'image')
       let type: string = asset.mime ?? asset.type ?? 'application/octet-stream'
@@ -369,7 +380,7 @@ const refreshAssets = async () => {
         throw new Error('Network response was not ok ' + response.statusText)
       }
 
-      let cdn = applyCname(removeURLParameter(response?.file?.url?.cdn, 'vh'), options.value.cname);
+      let cdn = applyCname(stripVh(response?.file?.url?.cdn), options.value.cname);
       if (oldParams.size) {
         cdn = cdn + oldCDN.search;
       }
@@ -530,6 +541,13 @@ const log = () => {
           <path stroke-linecap="round" stroke-linejoin="round" d="m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5" />
         </svg>
         <strong>cname</strong> is optional (Custom CNAME). Check your CNAME configuration in Hub <a href="https://hub.scaleflex.com/settings/dmo/delivery/cname" target="_blank">here</a>
+      </div>
+      <div>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+             class="size-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5" />
+        </svg>
+        <strong>keepVh</strong> is optional. Set to <strong>true</strong> to keep the <strong>vh</strong> (version hash) param in stored asset URLs (removed by default)
       </div>
       <div>
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"

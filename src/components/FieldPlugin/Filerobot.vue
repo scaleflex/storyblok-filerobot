@@ -4,9 +4,9 @@ import { watch, onMounted, ref } from 'vue'
 import { isPreviewMode } from './usePreviewState'
 import { ensureValidHubAuth, getAuthConfig } from './useHubAuth'
 
-const SFX_UPLOADER_JS = 'https://cdn.scaleflex.com/uploader/1.22.7/sfx-uploader.min.js'
-const SFX_ASSET_PICKER_JS = 'https://cdn.scaleflex.com/asset-picker/1.21.6/asset-picker.min.js'
-const SFX_IMAGE_CROP_JS = 'https://cdn.cloudimage.io/image-crop/3.1.0/image-crop.min.js';
+const SFX_UPLOADER_JS = 'https://cdn.scaleflex.com/uploader/1.23.2/sfx-uploader.min.js'
+const SFX_ASSET_PICKER_JS = 'https://cdn.scaleflex.com/asset-picker/1.21.9/asset-picker.min.js'
+const SFX_IMAGE_CROP_JS = 'https://cdn.cloudimage.io/image-crop/3.3.0/image-crop.min.js';
 
 interface SelectedFiles {
   (files: any[]): void
@@ -167,6 +167,7 @@ const initPicker = async (options: any, storyLang?: string) => {
     el.addEventListener('ap-select', (e: CustomEvent) => {
       // console.log('[storyblok-filerobot] storyId:', plugin.data?.storyId)
       const assets = (e.detail?.assets ?? []).map((asset: any) => {
+        // console.log(asset);
         const variantUrl = asset.selectedVariant?.url
         const variantCdn = typeof variantUrl === 'string' ? variantUrl : variantUrl?.cdn
 
