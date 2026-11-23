@@ -9,7 +9,7 @@ import Filerobot from './Filerobot.vue'
 import HubLogin from './HubLogin.vue'
 import { VueDraggableNext } from 'vue-draggable-next'
 import { isPreviewMode, setPreviewMode, getSavedPreviewIndex } from './usePreviewState'
-import { hubAuth, resolveHubAuth, refreshHubAuth } from './useHubAuth'
+import { hubAuth, resolveHubAuth, refreshHubAuth, logoutFromHub } from './useHubAuth'
 
 interface File {
   uuid: string;
@@ -165,7 +165,8 @@ function extractAndRemoveMeta(input: any) {
   }
 }
 
-const getAttributesData = (file: any) => {
+// `cdnQuery`: transformation params to re-apply to `url.cdn` (on refresh, the API returns it without them)
+const getAttributesData = (file: any, cdnQuery = '') => {
   let r: { [key: string]: any } = {}
   let metaCurrent = ['title', 'description']
   if ('attributes' in options.value && options.value.attributes != undefined) {
@@ -185,6 +186,15 @@ const getAttributesData = (file: any) => {
       r['url'] = Object.fromEntries(
         Object.entries(r['url']).map(([k, v]) => [k, typeof v === 'string' ? stripVh(v) : v])
       )
+      if (cdnQuery && typeof r['url'].cdn === 'string') {
+        r['url'].cdn = r['url'].cdn + (r['url'].cdn.includes('?') ? '&' : '?') + cdnQuery
+      }
+      // Carry the transformation params of `cdn` (crop, size, force_format...) over to `cdn_permalink`
+      const { cdn, cdn_permalink } = r['url']
+      const query = typeof cdn === 'string' ? cdn.split('?')[1] : ''
+      if (typeof cdn_permalink === 'string' && query) {
+        r['url'].cdn_permalink = cdn_permalink + (cdn_permalink.includes('?') ? '&' : '?') + query
+      }
     }
     return r
   }
@@ -409,7 +419,7 @@ const refreshAssets = async () => {
       }
 
       if ('attributes' in options.value && options.value.attributes != undefined) {
-        tempFile.attributes = getAttributesData(response?.file)
+        tempFile.attributes = getAttributesData(response?.file, oldCDN.search.slice(1))
       }
 
       if (!checkExist(tempFile)) {
@@ -738,6 +748,7 @@ const log = () => {
           :refresh-assets="refreshAssets"
           :isLoading="isLoading"
           :totalAssets="getTotalAssets()"
+          :logout="useAuthEnabled ? logoutFromHub : undefined"
         />
       </template>
       <HubLogin v-else-if="!plugin.data.isModalOpen" />

@@ -197,6 +197,9 @@ export const loginWithHub = async (): Promise<void> => {
   }
 }
 
+// Drops the stored Hub session so the user can sign in again (e.g. with another project/token)
+export const logoutFromHub = (): void => setLoggedOut()
+
 export const getAuthConfig = () => {
   if (hubAuth.value.status !== 'ready') return undefined
   return {

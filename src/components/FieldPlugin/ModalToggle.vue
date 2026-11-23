@@ -8,7 +8,8 @@ const props = defineProps<{
   setModalOpen: SetModalOpen<unknown>
   refreshAssets: () => void,
   isLoading: boolean,
-  totalAssets: number
+  totalAssets: number,
+  logout?: () => void
 }>()
 
 const plugin = useFieldPlugin({
@@ -27,6 +28,17 @@ const addAssetsDisabled = () => {
 
 <template>
   <div class="flex flex-justify-content-end" v-if="!props.isModalOpen && plugin.type === 'loaded'">
+    <button
+        v-if="props.logout"
+        :class="['btn bg-gray mr-auto', props.isLoading ? 'disabled' : '']"
+        type="button"
+        title="Sign out of Scaleflex Hub to log in with another account or project"
+        @click="() => props.logout?.()"
+        :disabled="props.isLoading"
+      >
+        Logout
+    </button>
+
     <button
       :class="['btn', addAssetsDisabled() ? 'disabled' : '']"
       type="button"

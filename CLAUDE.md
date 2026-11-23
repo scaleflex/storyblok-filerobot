@@ -108,6 +108,7 @@ src/
 - `refreshHubAuth()` — once per app load: fetches the latest session from the `plugins-oauth2` backend and stores it
 - `ensureValidHubAuth()` — before opening the picker: probes the stored `sassKey`, re-fetches from the backend only on 401
 - `loginWithHub()` — opens the Hub OAuth popup, registers the resulting session with the backend, persists it
+- `logoutFromHub()` — clears the stored session (`sfx_hub_auth`) so the user can log in again with another account/project; wired to the "Logout" button in `ModalToggle.vue` (only shown when `useAuth=true`)
 - `getAuthConfig()` — returns `{ mode: 'sassKey', sassKey, projectToken }` once a session is ready, for `Filerobot.vue`'s picker config
 - See "Hub authentication (`useAuth`)" below for the full flow
 
