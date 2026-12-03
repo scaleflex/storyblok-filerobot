@@ -164,6 +164,7 @@ interface File {
   source: string      // always "filerobot"
   cdn: string         // CDN URL (vh param stripped)
   ownerName: string
+  thumbnail?: string  // info.video_thumbnail > image_thumbnail > thumbnail > preview (videos: video_thumbnail only; images: plus cdn's query params, e.g. crop); absent → image falls back to cdn, video keeps the file icon
   attributes?: any    // optional — present when plugin option 'attributes' is set
 }
 ```

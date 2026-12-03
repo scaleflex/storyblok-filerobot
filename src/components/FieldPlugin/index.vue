@@ -19,6 +19,7 @@ interface File {
   extension: string;
   ownerName: string;  // Define the ownerName property here
   cdn: string;
+  thumbnail?: string; // Optional — files saved before this field existed fall back to `cdn`
   attributes?: any; // Define attributes as optional
 }
 
@@ -285,6 +286,31 @@ const applyCname = (url: string, cname: string): string => {
 // Strips the `vh` (version hash) param unless the `keepVh` option is enabled
 const stripVh = (url: string) => options.value.keepVh ? url : removeURLParameter(url, 'vh')
 
+// Same priority as the asset picker's own thumbnail (video_thumbnail > image_thumbnail > thumbnail > preview).
+// Videos only use `video_thumbnail`. Returns '' when there is none, so callers fall back to `cdn` / the file icon.
+// Images also get the query params of `cdn` (crop, resize, force_format...) so the thumbnail matches the selected variant.
+const getThumbnail = (asset: any, type: string, cdn: string): string => {
+  const info = asset?.info
+  const isVideo = getTypeAssets(type) === 'video'
+  const raw = isVideo
+    ? info?.video_thumbnail
+    : info?.video_thumbnail || info?.image_thumbnail || info?.thumbnail || info?.preview
+  if (typeof raw !== 'string' || !raw) return ''
+  const thumbnail = applyCname(stripVh(raw), options.value.cname)
+  return isVideo ? thumbnail : withCdnParams(thumbnail, cdn)
+}
+
+// Copies every query param of `cdn` onto `url` (cdn's value wins on conflicts)
+const withCdnParams = (url: string, cdn: string): string => {
+  try {
+    const u = new URL(url)
+    new URL(cdn).searchParams.forEach((value, key) => u.searchParams.set(key, value))
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
 const removeURLParameter = (url: string, parameter: string) => {
   //prefer to use l.search if you have a location/link object
   var urlparts = url.split('?')
@@ -339,6 +365,9 @@ const selectedFiles = (assetsSelected: Array<any>) => {
         type,
         ownerName: asset.owner?.name ?? '',
       }
+
+      const thumbnail = getThumbnail(asset, type, cdn)
+      if (thumbnail) tempFile.thumbnail = thumbnail
 
       if ('attributes' in options.value && options.value.attributes != undefined) {
         tempFile.attributes = getAttributesData(asset)
@@ -417,6 +446,9 @@ const refreshAssets = async () => {
         type: type,
         ownerName: response?.file?.owner?.name,
       }
+
+      const thumbnail = getThumbnail(response?.file, type ?? '', cdn) || file.thumbnail
+      if (thumbnail) tempFile.thumbnail = thumbnail
 
       if ('attributes' in options.value && options.value.attributes != undefined) {
         tempFile.attributes = getAttributesData(response?.file, oldCDN.search.slice(1))
@@ -501,6 +533,11 @@ const createReviewImage = (url: string) => {
 
 const checkFileIncludesImage = (file: any) => {
   return file.type.includes('image')
+}
+
+// Images, plus videos that have a stored thumbnail, render as an image block; everything else keeps the file icon
+const hasImageBlock = (file: any) => {
+  return checkFileIncludesImage(file) || (getTypeAssets(file.type) === 'video' && !!file.thumbnail)
 }
 
 const getIsOverLimit = () => {
@@ -602,9 +639,9 @@ const log = () => {
         <VueDraggableNext v-model="files" @change="log">
           <transition-group>
             <template v-for="(file, index) in files">
-              <div class="thumb-wrapper" v-if="file && checkFileIncludesImage(file)">
+              <div class="thumb-wrapper" v-if="file && hasImageBlock(file)">
                 <div class="thumbnail" :key="index">
-                  <img :src="createThumbnail(file.cdn)" :alt="file.uuid" />
+                  <img :src="createThumbnail(file.thumbnail || file.cdn)" :alt="file.uuid" />
                   <button
                     type="button"
                     class="btn-remove"
@@ -651,7 +688,7 @@ const log = () => {
                   <span>Owner: {{ file.ownerName }}</span>
                 </div>
               </div>
-              <div class="thumb-wrapper" v-if="file && !checkFileIncludesImage(file)">
+              <div class="thumb-wrapper" v-if="file && !hasImageBlock(file)">
                 <div class="thumbnail notimage" :key="index">
                   <div>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5"
