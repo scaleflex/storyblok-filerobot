@@ -288,27 +288,18 @@ const stripVh = (url: string) => options.value.keepVh ? url : removeURLParameter
 
 // Same priority as the asset picker's own thumbnail (video_thumbnail > image_thumbnail > thumbnail > preview).
 // Videos only use `video_thumbnail`. Returns '' when there is none, so callers fall back to `cdn` / the file icon.
-// Images also get the query params of `cdn` (crop, resize, force_format...) so the thumbnail matches the selected variant.
-const getThumbnail = (asset: any, type: string, cdn: string): string => {
+const getThumbnail = (asset: any, type: string): string => {
   const info = asset?.info
-  const isVideo = getTypeAssets(type) === 'video'
-  const raw = isVideo
+  const raw = getTypeAssets(type) === 'video'
     ? info?.video_thumbnail
     : info?.video_thumbnail || info?.image_thumbnail || info?.thumbnail || info?.preview
-  if (typeof raw !== 'string' || !raw) return ''
-  const thumbnail = applyCname(stripVh(raw), options.value.cname)
-  return isVideo ? thumbnail : withCdnParams(thumbnail, cdn)
+  return typeof raw === 'string' && raw ? applyCname(stripVh(raw), options.value.cname) : ''
 }
 
-// Copies every query param of `cdn` onto `url` (cdn's value wins on conflicts)
-const withCdnParams = (url: string, cdn: string): string => {
-  try {
-    const u = new URL(url)
-    new URL(cdn).searchParams.forEach((value, key) => u.searchParams.set(key, value))
-    return u.toString()
-  } catch {
-    return url
-  }
+// Cropped / transformed images (variant or transformation picked in the asset picker) keep using `cdn`:
+// the original asset's thumbnail can't show the cropped area.
+const isTransformedImage = (asset: any, type: string): boolean => {
+  return getTypeAssets(type) === 'image' && !!(asset?.selectedVariant?.url || asset?.transformation?.url)
 }
 
 const removeURLParameter = (url: string, parameter: string) => {
@@ -366,7 +357,7 @@ const selectedFiles = (assetsSelected: Array<any>) => {
         ownerName: asset.owner?.name ?? '',
       }
 
-      const thumbnail = getThumbnail(asset, type, cdn)
+      const thumbnail = isTransformedImage(asset, type) ? '' : getThumbnail(asset, type)
       if (thumbnail) tempFile.thumbnail = thumbnail
 
       if ('attributes' in options.value && options.value.attributes != undefined) {
@@ -447,7 +438,8 @@ const refreshAssets = async () => {
         ownerName: response?.file?.owner?.name,
       }
 
-      const thumbnail = getThumbnail(response?.file, type ?? '', cdn) || file.thumbnail
+      // Only refresh an existing thumbnail: files without one (old data, cropped images) keep using `cdn`
+      const thumbnail = file.thumbnail ? getThumbnail(response?.file, type ?? '') || file.thumbnail : ''
       if (thumbnail) tempFile.thumbnail = thumbnail
 
       if ('attributes' in options.value && options.value.attributes != undefined) {
