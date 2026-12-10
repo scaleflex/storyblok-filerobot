@@ -10,6 +10,7 @@ import HubLogin from './HubLogin.vue'
 import { VueDraggableNext } from 'vue-draggable-next'
 import { isPreviewMode, setPreviewMode, getSavedPreviewIndex } from './usePreviewState'
 import { hubAuth, resolveHubAuth, refreshHubAuth, logoutFromHub } from './useHubAuth'
+import { getPickedPermalink, withCdnQueryOnPermalink } from './pickedUrls'
 
 interface File {
   uuid: string;
@@ -190,12 +191,7 @@ const getAttributesData = (file: any, cdnQuery = '') => {
       if (cdnQuery && typeof r['url'].cdn === 'string') {
         r['url'].cdn = r['url'].cdn + (r['url'].cdn.includes('?') ? '&' : '?') + cdnQuery
       }
-      // Carry the transformation params of `cdn` (crop, size, force_format...) over to `cdn_permalink`
-      const { cdn, cdn_permalink } = r['url']
-      const query = typeof cdn === 'string' ? cdn.split('?')[1] : ''
-      if (typeof cdn_permalink === 'string' && query) {
-        r['url'].cdn_permalink = cdn_permalink + (cdn_permalink.includes('?') ? '&' : '?') + query
-      }
+      r['url'] = withCdnQueryOnPermalink(r['url'], getPickedPermalink(file))
     }
     return r
   }

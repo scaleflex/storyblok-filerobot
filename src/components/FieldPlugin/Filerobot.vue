@@ -3,9 +3,10 @@ import { useFieldPlugin } from '@storyblok/field-plugin/vue3'
 import { watch, onMounted, ref } from 'vue'
 import { isPreviewMode } from './usePreviewState'
 import { ensureValidHubAuth, getAuthConfig } from './useHubAuth'
+import { getPickedCdn, getPickedPermalink } from './pickedUrls'
 
 const SFX_UPLOADER_JS = 'https://cdn.scaleflex.com/uploader/1.24.0/sfx-uploader.min.js'
-const SFX_ASSET_PICKER_JS = 'https://cdn.scaleflex.com/asset-picker/1.21.10/asset-picker.min.js'
+const SFX_ASSET_PICKER_JS = 'https://cdn.scaleflex.com/asset-picker/1.23.0/asset-picker.min.js'
 const SFX_IMAGE_CROP_JS = 'https://cdn.cloudimage.io/image-crop/3.3.0/image-crop.min.js';
 
 interface SelectedFiles {
@@ -168,17 +169,12 @@ const initPicker = async (options: any, storyLang?: string) => {
       // console.log('[storyblok-filerobot] storyId:', plugin.data?.storyId)
       const assets = (e.detail?.assets ?? []).map((asset: any) => {
         // console.log(asset);
-        const variantUrl = asset.selectedVariant?.url
-        const variantCdn = typeof variantUrl === 'string' ? variantUrl : variantUrl?.cdn
-
         return {
           ...asset,
           url: {
             ...asset.url,
-            cdn: variantCdn
-              ?? asset.transformation?.url?.cdn
-              ?? asset.transformation?.url?.permalink_cdn
-              ?? asset.url?.cdn,
+            cdn: getPickedCdn(asset),
+            cdn_permalink: getPickedPermalink(asset) ?? asset.url?.cdn_permalink,
           },
         }
       })
